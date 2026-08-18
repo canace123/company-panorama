@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{公司名称}} — 商业全景分析</title>
+<style>
+  :root {
+    --risk-low-bg: #dcfce7; --risk-low-border: #16a34a; --risk-low-text: #15803d;
+    --risk-medium-bg: #fef3c7; --risk-medium-border: #d97706; --risk-medium-text: #b45309;
+    --risk-high-bg: #fee2e2; --risk-high-border: #dc2626; --risk-high-text: #b91c1c;
+    --positive-bg: #eff6ff; --positive-border: #3b82f6; --positive-text: #1d4ed8;
+    --card-bg: #ffffff; --page-bg: #f8fafc; --text-primary: #0f172a;
+    --text-secondary: #64748b; --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--page-bg); color: var(--text-primary); padding: 24px; }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  /* 头部 */
+  .header { background: var(--card-bg); border-radius: 12px; padding: 28px 32px; margin-bottom: 20px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; }
+  .company-name { font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+  .company-meta { font-size: 14px; color: var(--text-secondary); display: flex; gap: 16px; flex-wrap: wrap; }
+  .company-meta span::before { content: "• "; }
+  .summary { margin-top: 12px; font-size: 15px; color: var(--text-primary); line-height: 1.6; max-width: 700px; }
+  .risk-badge { padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  .risk-low { background: var(--risk-low-bg); color: var(--risk-low-text); border: 1px solid var(--risk-low-border); }
+  .risk-medium { background: var(--risk-medium-bg); color: var(--risk-medium-text); border: 1px solid var(--risk-medium-border); }
+  .risk-high { background: var(--risk-high-bg); color: var(--risk-high-text); border: 1px solid var(--risk-high-border); }
+
+  /* 模块分组标题 */
+  .section-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.08em; text-transform: uppercase; margin: 24px 0 10px; padding-left: 4px; }
+
+  /* 卡片网格 */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 8px; }
+  .card { background: var(--card-bg); border-radius: 10px; padding: 20px 22px; border: 1px solid var(--border); }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .card-title .icon { font-size: 15px; }
+
+  /* 数据行 */
+  .data-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+  .data-row:last-child { border-bottom: none; }
+  .data-label { font-size: 13px; color: var(--text-secondary); flex-shrink: 0; min-width: 90px; }
+  .data-value { font-size: 13px; color: var(--text-primary); text-align: right; font-weight: 500; }
+  .data-value.na { color: var(--text-secondary); font-weight: 400; font-style: italic; }
+
+  /* 标签 */
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; margin: 2px; }
+  .tag-green { background: var(--risk-low-bg); color: var(--risk-low-text); }
+  .tag-orange { background: var(--risk-medium-bg); color: var(--risk-medium-text); }
+  .tag-red { background: var(--risk-high-bg); color: var(--risk-high-text); }
+  .tag-blue { background: var(--positive-bg); color: var(--positive-text); }
+  .tag-gray { background: #f1f5f9; color: var(--text-secondary); }
+
+  /* 风险警告 */
+  .alert { border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 8px; }
+  .alert-red { background: var(--risk-high-bg); border-left: 3px solid var(--risk-high-border); color: var(--risk-high-text); }
+  .alert-orange { background: var(--risk-medium-bg); border-left: 3px solid var(--risk-medium-border); color: var(--risk-medium-text); }
+  .alert-green { background: var(--risk-low-bg); border-left: 3px solid var(--risk-low-border); color: var(--risk-low-text); }
+  .alert-blue { background: var(--positive-bg); border-left: 3px solid var(--positive-border); color: var(--positive-text); }
+
+  /* 融资时间轴 */
+  .timeline { padding-left: 12px; }
+  .timeline-item { position: relative; padding: 6px 0 6px 20px; border-left: 2px solid var(--border); font-size: 13px; }
+  .timeline-item::before { content: ""; position: absolute; left: -5px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--positive-border); }
+  .timeline-round { font-weight: 600; color: var(--text-primary); }
+  .timeline-meta { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+
+  /* 评分 */
+  .score-bar { display: flex; align-items: center; gap: 8px; }
+  .score-fill { height: 6px; border-radius: 3px; background: #3b82f6; }
+  .score-bg { flex: 1; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+  .score-text { font-size: 13px; font-weight: 600; min-width: 32px; }
+
+  /* 综合评估 */
+  .conclusion { background: var(--card-bg); border-radius: 10px; padding: 24px; border: 1px solid var(--border); margin-top: 20px; }
+  .conclusion h3 { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .conclusion p { font-size: 14px; line-height: 1.7; color: var(--text-primary); margin-bottom: 12px; }
+  .action-list { list-style: none; }
+  .action-list li { font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 8px; }
+  .action-list li:last-child { border-bottom: none; }
+  .action-list .bullet { color: var(--positive-text); font-weight: 700; flex-shrink: 0; }
+
+  /* 数据来源 */
+  .source { font-size: 11px; color: var(--text-secondary); margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+
+  /* PPT 导出按钮 */
+  .export-bar { margin-top: 20px; text-align: center; }
+  .btn-export { display: inline-block; padding: 10px 28px; background: #1d4ed8; color: white; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+  .btn-export:hover { background: #1e40af; }
+
+  /* 营收趋势表格 */
+  .revenue-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .revenue-table th { text-align: left; color: var(--text-secondary); font-weight: 600; padding: 6px 8px; border-bottom: 2px solid var(--border); }
+  .revenue-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
+  .revenue-table tr:last-child td { border-bottom: none; }
+  /* 营收趋势表格 */
+  .revenue-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .revenue-table th { text-align: left; color: var(--text-secondary); font-weight: 600; padding: 6px 8px; border-bottom: 2px solid var(--border); }
+  .revenue-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
+  .revenue-table tr:last-child td { border-bottom: none; }
+  .trend-up { color: #16a34a; font-weight: 600; }
+  .trend-down { color: #dc2626; font-weight: 600; }
+  .trend-na { color: var(--text-secondary); font-style: italic; }
+
+  /* 生成时间 */
+  .footer { text-align: center; font-size: 12px; color: var(--text-secondary); margin-top: 20px; padding: 16px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===== 头部 ===== -->
+  <div class="header">
+    <div>
+      <div class="company-name">{{公司名称}}</div>
+      <div class="company-meta">
+        <span>{{行业}}</span>
+        <span>{{规模：如"中型企业 · 约500人"}}</span>
+        <span>{{成立年份}}</span>
+        <span>{{所在城市}}</span>
+      </div>
+      <div class="summary">{{一句话摘要：该公司的核心业务、当前状态和最关键的分析结论}}</div>
+    </div>
+    <!-- 风险等级：根据 risk_signals.md 判断，替换 class 为 risk-low / risk-medium / risk-high -->
+    <div class="risk-badge risk-low">LOW RISK</div>
+  </div>
+
+  <!-- ===== 通用模块 ===== -->
+  <div class="section-label">基础信息</div>
+  <div class="grid">
+
+    <!-- 工商基础 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🏢</span>工商基础信息</div>
+      <div class="data-row"><span class="data-label">法定代表人</span><span class="data-value">{{姓名}}</span></div>
+      <div class="data-row"><span class="data-label">注册资本</span><span class="data-value">{{金额，如"5000万人民币"}}</span></div>
+      <div class="data-row"><span class="data-label">实缴资本</span><span class="data-value">{{实际金额 or "暂未获取到公开数据"}}</span></div>
+      <div class="data-row"><span class="data-label">成立日期</span><span class="data-value">{{YYYY-MM-DD}}</span></div>
+      <div class="data-row"><span class="data-label">经营状态</span><span class="data-value"><span class="tag tag-green">存续</span></span></div>
+      <div class="data-row"><span class="data-label">注册地址</span><span class="data-value">{{省市区}}</span></div>
+      <div class="data-row"><span class="data-label">经营范围</span><span class="data-value">{{核心经营范围摘要，不超过40字}}</span></div>
+      <div class="source">来源：天眼查 / 企查查</div>
+    </div>
+
+    <!-- 资本与资质 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🏅</span>资本与资质</div>
+      <div class="data-row"><span class="data-label">参保人数</span><span class="data-value">{{实际参保人数 or "暂未获取到公开数据"}}</span></div>
+      <div class="data-row"><span class="data-label">独角兽</span><span class="data-value"><span class="tag {{unicorn-tag}}">{{是/否/待核实}}</span></span></div>
+      <div class="data-row"><span class="data-label">瞪羚企业</span><span class="data-value"><span class="tag {{gazelle-tag}}">{{是/否/未发现公开证据}}</span></span></div>
+      <div class="data-row"><span class="data-label">高新企业</span><span class="data-value"><span class="tag {{hightech-tag}}">{{是/否/未发现公开证据}}</span></span></div>
+      <div class="data-row"><span class="data-label">判定说明</span><span class="data-value">{{简短说明}}</span></div>
+      <div class="source">来源：官方公示 / 天眼查 / 企查查</div>
+    </div>
+
+    <!-- 经营规模 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span>经营规模</div>
+      <div class="data-row"><span class="data-label">员工规模</span><span class="data-value">{{社保参保人数 or "约XXX人"}}</span></div>
+      <div class="data-row"><span class="data-label">规模分级</span><span class="data-value"><span class="tag tag-blue">{{小微/中型/大型/头部}}</span></span></div>
+      <div class="data-row"><span class="data-label">营收区间</span><span class="data-value">{{如"1-10亿" or "暂无公开数据"}}</span></div>
+      <div class="data-row"><span class="data-label">纳税信用</span><span class="data-value">{{A/B/C/D 级 or "暂无数据"}}</span></div>
+      <div class="source">来源：企查查 / 天眼查</div>
+    </div>
+
+  </div>
+
+  <div class="section-label">股权与融资</div>
+  <div class="grid">
+
+    <!-- 股权结构 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">👥</span>股权结构</div>
+      <div class="data-row"><span class="data-label">主要股东</span><span class="data-value">{{股东1，持股XX%}}</span></div>
+      <div class="data-row"><span class="data-label">实际控制人</span><span class="data-value">{{姓名 or 机构}}</span></div>
+      <div class="data-row"><span class="data-label">上市状态</span><span class="data-value"><span class="tag tag-gray">{{未上市 / A股 / 港股 / 美股}}</span></span></div>
+      <div class="source">来源：天眼查</div>
+    </div>
+
+    <!-- 融资历史 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">💰</span>融资历史</div>
+      <div class="timeline">
+        <!-- 每轮融资一个 timeline-item，最新的在最上面 -->
+        <div class="timeline-item">
+          <div class="timeline-round">{{轮次，如"B轮"}}</div>
+          <div class="timeline-meta">{{YYYY年MM月}} · {{金额}} · {{投资方}}</div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-round">{{轮次}}</div>
+          <div class="timeline-meta">{{YYYY年MM月}} · {{金额}} · {{投资方}}</div>
+        </div>
+        <!-- 如无融资记录，替换为："暂未发现公开融资记录" -->
+      </div>
+      <div class="source">来源：36Kr / 天眼查</div>
+    </div>
+
+  </div>
+
+  <div class="section-label">风险评估</div>
+  <div class="grid">
+
+    <!-- 法律风险 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">⚖️</span>法律风险</div>
+      <!-- 根据 risk_signals.md 选择 alert 类型 -->
+      <!-- 有风险时显示 alert-red 或 alert-orange，无风险显示 alert-green -->
+      <div class="alert alert-green">✓ 未发现重大法律风险</div>
+      <div class="data-row"><span class="data-label">司法案件</span><span class="data-value">{{XX件 or "暂无"}}</span></div>
+      <div class="data-row"><span class="data-label">行政处罚</span><span class="data-value">{{XX次 or "暂无"}}</span></div>
+      <div class="data-row"><span class="data-label">失信记录</span><span class="data-value">{{有/无}}</span></div>
+      <div class="data-row"><span class="data-label">经营异常</span><span class="data-value">{{有/无}}</span></div>
+      <div class="source">来源：天眼查 / 国家企业信用信息公示系统</div>
+    </div>
+
+    <!-- 关联企业 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🔗</span>关联企业</div>
+      <div class="data-row"><span class="data-label">对外投资</span><span class="data-value">{{XX家子公司/参股公司}}</span></div>
+      <!-- 列出主要关联企业 -->
+      <div class="data-row"><span class="data-label">主要子公司</span><span class="data-value">{{公司名 or "暂无"}}</span></div>
+      <div class="data-row"><span class="data-label">控制人其他企业</span><span class="data-value">{{XX家}}</span></div>
+      <div class="source">来源：天眼查</div>
+    </div>
+
+  </div>
+
+
+  <!-- ===== 找工作专用模块（模式 A）：不需要时删除此整块 ===== -->
+  <div class="section-label">雇主分析（找工作）</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-title"><span class="icon">💼</span>雇主画像</div>
+      <div class="data-row"><span class="data-label">薪资范围</span><span class="data-value">{{岗位薪资区间，如"20-40K"}}</span></div>
+      <div class="data-row"><span class="data-label">期权/股权</span><span class="data-value">{{有/无/详情}}</span></div>
+      <div class="data-row"><span class="data-label">综合评分</span>
+        <span class="data-value">
+          <div class="score-bar">
+            <div class="score-bg"><div class="score-fill" style="width: {{评分百分比，如70%}}"></div></div>
+            <span class="score-text">{{评分，如3.8}}/5</span>
+          </div>
+        </span>
+      </div>
+      <!-- 员工评价关键词标签 -->
+      <div style="margin-top: 10px;">
+        <span class="tag tag-green">{{正面关键词1}}</span>
+        <span class="tag tag-green">{{正面关键词2}}</span>
+        <span class="tag tag-orange">{{负面关键词1}}</span>
+        <span class="tag tag-orange">{{负面关键词2}}</span>
+      </div>
+      <div class="source">来源：脉脉 / 看准网 / BOSS直聘</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📈</span>员工趋势 & 在招岗位</div>
+      <div class="data-row"><span class="data-label">人数趋势</span><span class="data-value"><span class="tag {{trend-tag}}">{{上升/稳定/下降}}</span></span></div>
+      <div class="data-row"><span class="data-label">裁员信号</span><span class="data-value">{{有/无/不明}}</span></div>
+      <div class="data-row"><span class="data-label">热招方向</span><span class="data-value">{{如"算法/后端/产品"}}</span></div>
+      <div class="data-row"><span class="data-label">技术栈</span><span class="data-value">{{如"Go / Python / K8s"}}</span></div>
+      <div class="data-row"><span class="data-label">招聘活跃度</span><span class="data-value"><span class="tag {{activity-tag}}">{{高/中/低}}</span></span></div>
+      <div class="source">来源：BOSS直聘 / 招聘搜索</div>
+    </div>
+
+  </div>
+  <!-- ===== 找工作模块结束 ===== -->
+
+
+  <!-- ===== 销售开发专用模块（模式 B）：不需要时删除此整块 ===== -->
+  <div class="section-label">客户画像（销售开发）</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📢</span>广告投放 & 增长信号</div>
+      <div class="data-row"><span class="data-label">广告投放</span><span class="data-value"><span class="tag {{ad-tag}}">{{活跃/一般/不明}}</span></span></div>
+      <div class="data-row"><span class="data-label">主要投放平台</span><span class="data-value">{{如"百度搜索 / 抖音"}}</span></div>
+      <div class="data-row"><span class="data-label">最近融资</span><span class="data-value">{{XX轮 · YYYY年 · 金额}}</span></div>
+      <div class="data-row"><span class="data-label">扩张信号</span><span class="data-value">{{有/无：如"新开多城市运营"}}</span></div>
+      <div class="data-row"><span class="data-label">客户价值评级</span><span class="data-value"><span class="tag {{value-tag}}">{{高/中/低}}</span></span></div>
+      <div class="source">来源：广告搜索 / 招聘动态 / 36Kr</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🎯</span>决策人 & 竞品参照</div>
+      <div class="data-row"><span class="data-label">市场决策人</span><span class="data-value">{{姓名+职位 or "暂未找到"}}</span></div>
+      <div class="data-row"><span class="data-label">联系渠道</span><span class="data-value">{{LinkedIn / 脉脉 / 官网}}</span></div>
+      <div class="data-row"><span class="data-label">主要竞品</span><span class="data-value">{{竞品1、竞品2、竞品3}}</span></div>
+      <div class="data-row"><span class="data-label">行业地位</span><span class="data-value">{{如"细分赛道TOP3"}}</span></div>
+      <!-- 话术参考 -->
+      <div class="alert alert-blue" style="margin-top: 10px;">💡 话术参考：{{1句基于竞品/行业的开场话术建议}}</div>
+      <div class="source">来源：LinkedIn / 行业搜索</div>
+    </div>
+
+  </div>
+  <!-- ===== 销售模块结束 ===== -->
+
+
+  <!-- ===== 全量模式额外模块（模式 C）：不需要时删除 ===== -->
+  <div class="section-label">知产 & 舆情（全量模式）</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🔬</span>知识产权</div>
+      <div class="data-row"><span class="data-label">专利数量</span><span class="data-value">{{XX件}}</span></div>
+      <div class="data-row"><span class="data-label">核心专利领域</span><span class="data-value">{{如"机器学习/自然语言处理"}}</span></div>
+      <div class="data-row"><span class="data-label">商标数量</span><span class="data-value">{{XX件}}</span></div>
+      <div class="data-row"><span class="data-label">软件著作权</span><span class="data-value">{{XX件}}</span></div>
+      <div class="source">来源：企查查知产 / 国家知识产权局</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📰</span>品牌舆情（近90天）</div>
+      <!-- 舆情倾向 -->
+      <div class="data-row"><span class="data-label">舆情倾向</span><span class="data-value"><span class="tag {{sentiment-tag}}">{{正面/中性/负面}}</span></span></div>
+      <!-- 关键新闻列表 -->
+      <div style="margin-top: 8px; font-size: 13px;">
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border);">📌 {{新闻标题1}} <span style="color:var(--text-secondary)">· {{YYYY-MM}}</span></div>
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border);">📌 {{新闻标题2}} <span style="color:var(--text-secondary)">· {{YYYY-MM}}</span></div>
+        <div style="padding: 5px 0;">📌 {{新闻标题3}} <span style="color:var(--text-secondary)">· {{YYYY-MM}}</span></div>
+      </div>
+      <div class="source">来源：百度新闻 / 36Kr</div>
+    </div>
+
+  </div>
+  <!-- ===== 全量模式结束 ===== -->
+
+
+  <!-- ===== 新增模块：营收趋势 / 招聘分析 / 福利待遇 ===== -->
+  <div class="section-label">营收 & 招聘 & 福利</div>
+  <div class="grid">
+
+    <!-- 近5年营收趋势 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📉</span>近5年营收趋势</div>
+      <table class="revenue-table">
+        <thead>
+          <tr><th>年份</th><th>营收额</th><th>同比变化</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>{{YYYY}}</td><td>{{金额，如"12.5亿元"}}</td><td><span class="trend-up">{{+XX%}}</span></td></tr>
+          <tr><td>{{YYYY-1}}</td><td>{{金额}}</td><td><span class="trend-up">{{+XX%}}</span></td></tr>
+          <tr><td>{{YYYY-2}}</td><td>{{金额}}</td><td><span class="trend-down">{{-XX%}}</span></td></tr>
+          <tr><td>{{YYYY-3}}</td><td>{{金额}}</td><td><span class="trend-na">暂无</span></td></tr>
+          <tr><td>{{YYYY-4}}</td><td>{{金额}}</td><td><span class="trend-na">首年/暂无</span></td></tr>
+        </tbody>
+      </table>
+      <div class="source">来源：年报 / 企查查 / 行业研报</div>
+    </div>
+
+    <!-- 招聘岗位分析 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🧑‍💻</span>招聘岗位分析</div>
+      <div class="data-row"><span class="data-label">岗位类型</span><span class="data-value">{{算法/产品/运营/销售等}}</span></div>
+      <div class="data-row"><span class="data-label">月薪范围</span><span class="data-value">{{如"算法 30-60K；产品 20-40K"}}</span></div>
+      <div class="data-row"><span class="data-label">在招人数（HC）</span><span class="data-value">{{如"算法约15个；产品约8个"}}</span></div>
+      <div class="data-row"><span class="data-label">当地薪资参照</span><span class="data-value">{{如"深圳算法均值约35K，该公司中等偏上"}}</span></div>
+      <div class="data-row"><span class="data-label">招聘活跃度</span><span class="data-value"><span class="tag tag-green">{{高/中/低}}</span></span></div>
+      <div class="source">来源：BOSS直聘 / 拉勾 / 猎聘 / 看准网薪资报告</div>
+    </div>
+
+    <!-- 福利待遇 -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🎁</span>福利待遇</div>
+      <div class="data-row"><span class="data-label">社保公积金</span><span class="data-value">{{如"六险一金 / 补充商业险"}}</span></div>
+      <div class="data-row"><span class="data-label">假期</span><span class="data-value">{{如"年假15天 / 带薪病假"}}</span></div>
+      <div class="data-row"><span class="data-label">补贴</span><span class="data-value">{{如"餐补500元/月 / 交通补贴"}}</span></div>
+      <div class="data-row"><span class="data-label">弹性制度</span><span class="data-value">{{如"弹性工时 / 周末双休"}}</span></div>
+      <div class="data-row"><span class="data-label">其他福利</span><span class="data-value">{{如"期权激励 / 健身报销 / 节日礼品"}}</span></div>
+      <div style="margin-top: 10px;">
+        <span class="tag tag-green">{{正面福利关键词1}}</span>
+        <span class="tag tag-green">{{正面福利关键词2}}</span>
+        <span class="tag tag-orange">{{待改善项}}</span>
+      </div>
+      <div class="source">来源：BOSS直聘 / 脉脉 / 看准网</div>
+    </div>
+
+  </div>
+  <!-- ===== 新增模块结束 ===== -->
+
+
+  <!-- ===== 综合评估 ===== -->
+    <h3>📋 综合评估 & 行动建议</h3>
+    <p>{{2-3句综合评估，概括公司整体状况、主要优势和需关注的风险点}}</p>
+    <ul class="action-list">
+      <li><span class="bullet">→</span>{{针对用户场景的具体行动建议1（如找工作：重点关注XX；销售：建议从XX切入）}}</li>
+      <li><span class="bullet">→</span>{{行动建议2}}</li>
+      <li><span class="bullet">→</span>{{行动建议3（如需要，可以是"建议进一步了解XX信息"）}}</li>
+    </ul>
+  </div>
+
+  <!-- PPT 导出提示 -->
+  <div class="export-bar">
+    <p style="font-size:13px; color: var(--text-secondary); margin-bottom: 10px;">需要将此报告导出为 PPT 演示文稿用于汇报或提案？</p>
+    <button class="btn-export" onclick="alert('请告知 Comate：将此分析导出为 PPT')">📊 导出为 PPT</button>
+  </div>
+
+  <div class="footer">
+    数据来源：公开网络信息 · 生成时间：{{YYYY-MM-DD HH:mm}} · 仅供参考，请结合实际情况判断
+  </div>
+
+</div>
+</body>
+</html>
